@@ -1,0 +1,15 @@
+# SwiftPM
+.build/
+.swiftpm/
+
+# App bundle and icon produced by scripts/build.sh
+build/
+
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
