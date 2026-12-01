@@ -11,13 +11,19 @@ enum Showcase {
         let app = NSApplication.shared
         app.setActivationPolicy(.regular)
 
+        // Keep animating while the window is in the background (no App Nap throttling).
+        let activity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .latencyCritical], reason: "Murmur showcase animation")
+        _ = activity
+
         let meter = LevelMeter()
         let start = Date()
+        let continuous = ProcessInfo.processInfo.environment["MURMUR_HERO"] != nil
         Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { _ in
             let t = Date().timeIntervalSince(start) / Motion.factor
             // Syllable-like bursts with pauses between phrases.
             let syllables = max(0, sin(t * 9.5)) * (0.55 + 0.45 * sin(t * 2.3))
-            let phrase = sin(t * 0.9) > -0.6 ? 1.0 : 0.05
+            let phrase = continuous || sin(t * 0.9) > -0.6 ? 1.0 : 0.05
             meter.level = Float(min(1, max(0, syllables * phrase + 0.05 * sin(t * 37))))
         }
 
@@ -45,7 +51,15 @@ enum Showcase {
             contentRect: NSRect(x: 0, y: 0, width: 980, height: 560),
             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "Murmur — витрина"
-        if ProcessInfo.processInfo.environment["MURMUR_FILMSTRIP"] != nil {
+        if ProcessInfo.processInfo.environment["MURMUR_HERO"] != nil {
+            // README cover: a notes window with freshly dictated text and the pill recording.
+            let pill = OverlayModel()
+            pill.mode = .recording
+            pill.showButtons = true
+            pill.style = .bars
+            window.setContentSize(NSSize(width: 800, height: 400))
+            window.contentView = NSHostingView(rootView: HeroView(meter: meter, model: pill))
+        } else if ProcessInfo.processInfo.environment["MURMUR_FILMSTRIP"] != nil {
             // Eight copies of one cycle, each started 0.35 s later: one capture shows
             // consecutive moments of the same transition.
             let frames = (0..<8).map { _ in OverlayModel() }
@@ -75,6 +89,84 @@ enum Showcase {
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { _ in exit(0) }
         app.run()
+    }
+}
+
+private struct HeroView: View {
+    let meter: LevelMeter
+    let model: OverlayModel
+
+    private let ink = Color(white: 0.13)
+    private let dictated = Color(red: 0.2, green: 0.42, blue: 0.98)
+
+    var body: some View {
+        ZStack {
+            // Wallpaper: deep night blue into a warm sunset, with two soft glows.
+            LinearGradient(colors: [Color(red: 0.06, green: 0.07, blue: 0.17),
+                                    Color(red: 0.24, green: 0.14, blue: 0.43),
+                                    Color(red: 0.9, green: 0.47, blue: 0.38)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle()
+                .fill(Color(red: 0.32, green: 0.45, blue: 1).opacity(0.5))
+                .frame(width: 420, height: 420)
+                .blur(radius: 90)
+                .offset(x: -270, y: -130)
+            Circle()
+                .fill(Color(red: 1, green: 0.58, blue: 0.42).opacity(0.55))
+                .frame(width: 380, height: 380)
+                .blur(radius: 100)
+                .offset(x: 290, y: 170)
+
+            VStack(spacing: 0) {
+                notes
+                    .frame(width: 500, height: 206)
+                    .padding(.top, 40)
+                Spacer(minLength: 0)
+                PillView(model: model, meter: meter)
+                    .scaleEffect(1.5)
+                    .padding(.bottom, 44)
+            }
+        }
+        .frame(width: 800, height: 400)
+        .clipped()
+    }
+
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                Circle().fill(Color(red: 1, green: 0.37, blue: 0.34)).frame(width: 11, height: 11)
+                Circle().fill(Color(red: 1, green: 0.74, blue: 0.18)).frame(width: 11, height: 11)
+                Circle().fill(Color(red: 0.16, green: 0.79, blue: 0.25)).frame(width: 11, height: 11)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Release notes")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundColor(ink)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("•  Models load twice as fast")
+                    Text("•  New Liquid Glass pill")
+                }
+                .font(.system(size: 15.5))
+                .foregroundColor(ink.opacity(0.75))
+                (Text("The new build is green and the docs are ready, ").foregroundColor(ink)
+                    + Text("so let’s ship it on Friday and tell the team tomorrow.").foregroundColor(dictated)
+                    + Text(" |").foregroundColor(dictated).fontWeight(.light))
+                    .font(.system(size: 15.5))
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 26)
+            .padding(.top, 4)
+            Spacer(minLength: 0)
+        }
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.95)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(Color.white.opacity(0.5), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.35), radius: 30, y: 16)
     }
 }
 

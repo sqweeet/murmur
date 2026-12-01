@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/pill.jpg" width="640" alt="Murmur pill: idle, hold, hands-free with ✕ and ✓, wave and dots styles">
+  <img src="docs/hero.jpg" width="784" alt="Murmur dictating into a notes window: the dark Liquid Glass pill at the bottom shows the live waveform with ✕ and ✓">
 </p>
 
 Murmur is a free, open-source alternative to Wispr Flow. Speech recognition runs entirely on your Mac's Neural Engine — no cloud, no account, no subscription, and no audio ever leaves the machine.

@@ -37,6 +37,7 @@ scripts/build.sh       builds, signs and optionally installs the app bundle
 |---|---|
 | `Murmur --showcase` | Window with every pill state on live Liquid Glass and a fake voice |
 | `MURMUR_SLOWMO=5 Murmur --showcase` | Same, with all animations slowed down |
+| `MURMUR_HERO=1 Murmur --showcase` | The README cover scene (capture it from the screen at 2×) |
 | `MURMUR_FILMSTRIP=1 MURMUR_SLOWMO=4 Murmur --showcase` | Eight staggered copies of one transition, to inspect it frame by frame |
 | `Murmur --transcribe file.wav --model parakeet-ultra --lang ru` | Transcribe a file and print timings |
 | `open -n Murmur.app --args --mic-test 2 --out report.txt` | Record 2 s and report capture stats (no audio is saved) |
